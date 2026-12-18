@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>Twine Pasaj Düzenleyici</title>
+  <style>
+    :root {
+      /* Apple Dark Mode System Palette */
+      --bg-canvas: #000000;
+      --bg-window: #161618;
+      --bg-chrome: rgba(28, 28, 30, 0.78);
+      --bg-card: #1C1C1E;
+      --bg-elevated: #2C2C2E;
+      --bg-input: rgba(118, 118, 128, 0.24);
+      --separator: rgba(255, 255, 255, 0.10);
+      --separator-strong: rgba(255, 255, 255, 0.18);
+
+      --text-primary: #F5F5F7;
+      --text-secondary: #98989D;
+      --text-tertiary: #636366;
+
+      --accent: #0A84FF;
+      --accent-hover: #409CFF;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+
+      --green: #30D158;
+      --green-soft: rgba(48, 209, 88, 0.16);
+      --red: #FF453A;
+      --red-soft: rgba(255, 69, 58, 0.16);
+      --yellow: #FFD60A;
+      --yellow-soft: rgba(255, 214, 10, 0.16);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      outline: none;
+      transition: opacity 0.12s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:active {
+      opacity: 0.7;
+      transform: scale(0.98);
+    }
+
+    input, textarea {
+      font-family: inherit;
+      color: var(--text-primary);
+      outline: none;
+      border: none;
+    }
+
+    /* Subtle native-style scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      background: var(--bg-window);
+    }
+
+    /* macOS / iOS Top Chrome Toolbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: calc(52px + var(--safe-top));
+      padding: var(--safe-top) 16px 0 16px;
+      background: var(--bg-chrome);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-bottom: 1px solid var(--separator);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .app-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .story-title-input {
+      background: transparent;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      padding: 2px 4px;
+      margin-left: -4px;
+      border-radius: 6px;
+      width: 100%;
+      max-width: 260px;
+    }
+    .story-title-input:focus {
+      background: var(--bg-input);
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+    .status-dot.warn {
+      background: var(--yellow);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: #3A3A3C;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    .btn-danger:hover {
+      background: rgba(255, 69, 58, 0.24);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--accent);
+      padding: 0 8px;
+    }
+    .btn-ghost:hover {
+      background: var(--accent-soft);
+    }
+    .btn-icon {
+      width: 30px;
+      padding: 0;
+    }
+
+    /* Main 3-Column macOS Split View */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr) 340px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid var(--separator);
+    }
+    .column:last-child {
+      border-right: none;
+    }
+
+    /* Left Sidebar: Passages */
+    .sidebar {
+      background: var(--bg-card);
+    }
+
+    .sidebar-header {
+      padding: 12px 12px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid var(--separator);
+      flex-shrink: 0;
+    }
+
+    .sidebar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .search-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-field svg {
+      position: absolute;
+      left: 9px;
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 30px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .search-input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .tag-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tag-pill {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+    .tag-pill.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .passage-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .passage-row {
+      padding: 9px 10px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: left;
+      width: 100%;
+      cursor: pointer;
+    }
+    .passage-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .passage-row.active {
+      background: var(--accent-soft);
+    }
+    .passage-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .passage-row-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .passage-row.active .passage-row-title {
+      color: var(--accent-hover);
+    }
+    .start-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+    .passage-row-snippet {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-footer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--separator);
+      flex-shrink: 0;
+    }
+    .sidebar-footer .btn {
+      width: 100%;
+      height: 34px;
+      font-weight: 600;
+    }
+
+    /* Center Column: Editor */
+    .editor-col {
+      background: var(--bg-canvas);
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .dropzone {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 1px solid var(--separator);
+      border-radius: var(--r-lg);
+      padding: 36px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+    .dropzone h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .dropzone p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .dropzone-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-top: 6px;
+    }
+    .dropzone-actions .btn {
+      flex: 1;
+      height: 38px;
+      font-size: 13.5px;
+    }
+
+    .editor-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg-window);
+      border-bottom: 1px solid var(--separator);
+      flex-shrink: 0;
+    }
+    .editor-toolbar-left, .editor-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .word-count {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      margin-right: 4px;
+    }
+
+    /* Details Bar (inline on desktop, collapsible on mobile) */
+    .details-bar {
+      background: var(--bg-window);
+      border-bottom: 1px solid var(--separator);
+      flex-shrink: 0;
+    }
+    .details-toggle {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .details-fields {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+      padding: 10px 16px;
+      max-width: 772px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .field-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+    }
+    .field-input {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--separator);
+      font-size: 13.5px;
+    }
+    .field-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Quick Insert Formatting Bar */
+    .format-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--separator);
+      background: var(--bg-card);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .format-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .fmt-btn {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .fmt-btn:hover {
+      background: #3A3A3C;
+    }
+    .fmt-btn.accent {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+    .fmt-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--separator-strong);
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+
+    /* Centered Writing Canvas */
+    .writing-area {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      padding: 0 16px;
+    }
+    .editor-textarea {
+      width: 100%;
+      max-width: 740px;
+      height: 100%;
+      resize: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.65;
+      padding: 20px 4px 28px 4px;
+      border: none;
+    }
+    .editor-textarea::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    /* Backlinks / Outgoing Strip */
+    .links-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--separator);
+      background: var(--bg-window);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+      min-height: 40px;
+    }
+    .links-footer::-webkit-scrollbar {
+      display: none;
+    }
+    .link-chip {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .link-chip.back {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .link-chip.broken {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    /* Right Inspector / Preview */
+    .inspector {
+      background: var(--bg-window);
+    }
+    .inspector-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--separator);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* iOS Segmented Control */
+    .segmented {
+      display: flex;
+      flex: 1;
+      background: var(--bg-input);
+      padding: 2px;
+      border-radius: 8px;
+    }
+    .seg-btn {
+      flex: 1;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .seg-btn.active {
+      background: #636366;
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .inspector-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px;
+    }
+
+    .reader-card {
+      background: var(--bg-card);
+      border: 1px solid var(--separator);
+      border-radius: var(--r-md);
+      padding: 18px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .reader-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+    .reader-link {
+      color: var(--accent-hover);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .reader-link.broken {
+      color: var(--red);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--separator);
+      border-radius: var(--r-md);
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .grouped-section {
+      background: var(--bg-card);
+      border: 1px solid var(--separator);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .grouped-header {
+      padding: 10px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--separator);
+    }
+    .grouped-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      font-size: 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--separator);
+    }
+    .grouped-row:last-child {
+      border-bottom: none;
+    }
+    .grouped-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .grouped-empty {
+      padding: 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    /* iOS Bottom Tab Bar (Mobile Only) */
+    .tab-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-around;
+      padding: 6px 4px calc(6px + var(--safe-bottom)) 4px;
+      background: var(--bg-chrome);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-top: 1px solid var(--separator);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .tab-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 0;
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+    }
+
+    /* Native Sheet Modal */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .sheet-backdrop.open {
+      display: flex;
+    }
+    .sheet {
+      width: 100%;
+      max-width: 400px;
+      max-height: 80dvh;
+      background: var(--bg-card);
+      border: 1px solid var(--separator-strong);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .sheet-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--r-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--separator);
+    }
+    .sheet-list button {
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--separator);
+    }
+    .sheet-list button:last-child {
+      border-bottom: none;
+    }
+    .sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sheet-actions .btn {
+      height: 40px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    /* Dynamic Island Style Toast */
+    .toast {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-24px);
+      background: #2C2C2E;
+      color: #F5F5F7;
+      border: 1px solid var(--separator-strong);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+      z-index: 100;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Responsive Overrides (iOS App Experience) */
+    @media (max-width: 900px) {
+      .workspace {
+        display: flex;
+        flex-direction: column;
+      }
+      .column {
+        display: none;
+        width: 100%;
+        height: 100%;
+        border-right: none;
+      }
+      .column.mobile-active {
+        display: flex;
+      }
+      .tab-bar {
+        display: flex;
+      }
+      .hide-mob {
+        display: none;
+      }
+      .details-toggle {
+        display: flex;
+      }
+      .details-fields {
+        display: none;
+        grid-template-columns: 1fr;
+        padding: 0 16px 12px 16px;
+      }
+      .details-fields.open {
+        display: grid;
+      }
+      .search-input,
+      .field-input,
+      .story-title-input,
+      .editor-textarea {
+        font-size: 16px; /* Prevents iOS Safari auto-zoom */
+      }
+      .sheet-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .sheet {
+        max-width: 100%;
+        border-radius: 18px 18px 0 0;
+        border-bottom: none;
+        padding-bottom: calc(18px + var(--safe-bottom));
+      }
+      .passage-list, .inspector-scroll, .sheet-list {
+        scrollbar-width: none;
+      }
+      .passage-list::-webkit-scrollbar,
+      .inspector-scroll::-webkit-scrollbar,
+      .sheet-list::-webkit-scrollbar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Chrome -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="app-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L15 9l7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"></path>
+          </svg>
+        </div>
+        <div class="title-group">
+          <input type="text" class="story-title-input" id="storyTitleInput" value="Yeni Hikaye" aria-label="Hikaye Adı" />
+          <div class="status-line">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Kaydedildi · 0 pasaj</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn" id="btnOpenFile" title="Dosya Aç">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="hide-mob">Aç</span>
+        </button>
+        <button class="btn btn-primary" id="btnExportSheet" title="Dışa Aktar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>İndir</span>
+        </button>
+      </div>
+    </header>
+
+    <input type="file" id="fileInput" accept=".html,.htm,.twee,.tw,.txt,*/*" style="display:none" />
+
+    <!-- 3-Column Split View -->
+    <main class="workspace">
+      <!-- Column 1: Passages Sidebar -->
+      <aside class="column sidebar" id="colPassages">
+        <div class="sidebar-header">
+          <div class="sidebar-title-row">
+            <span class="sidebar-label">Pasajlar</span>
+            <span class="sidebar-label" id="sidebarCount" style="font-variant-numeric: tabular-nums;">0</span>
+          </div>
+          <div class="search-field">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" class="search-input" id="searchInput" placeholder="Ara..." />
+          </div>
+          <div class="tag-row" id="tagRow"></div>
+        </div>
+        <div class="passage-list" id="passageList"></div>
+        <div class="sidebar-footer">
+          <button class="btn" id="btnNewPassage">+ Yeni Pasaj</button>
+        </div>
+      </aside>
+
+      <!-- Column 2: Center Editor -->
+      <section class="column editor-col mobile-active" id="colEditor">
+        <div class="empty-state" id="emptyState">
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <h2>Twine Pasaj Düzenleyici</h2>
+            <p>Twine 2 <strong>.html</strong> veya <strong>.twee / .tw</strong> dosyanızı sürükleyip bırakın ya da örnek bir hikayeyle hemen başlayın.</p>
+            <div class="dropzone-actions">
+              <button class="btn btn-primary" id="btnPickFile">Dosya Seç</button>
+              <button class="btn" id="btnLoadDemo">Örnek Hikaye Yükle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-view hidden" id="editorView">
+          <div class="editor-toolbar">
+            <div class="editor-toolbar-left">
+              <button class="btn" id="btnSetStart">Başlangıç Yap</button>
+              <button class="btn" id="btnDuplicate">Çoğalt</button>
+            </div>
+            <div class="editor-toolbar-right">
+              <span class="word-count" id="wordCount">0 kelime</span>
+              <button class="btn btn-danger" id="btnDelete">Sil</button>
+            </div>
+          </div>
+
+          <div class="details-bar">
+            <button type="button" class="details-toggle" id="btnToggleDetails">
+              <span id="detailsPreviewName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pasaj Adı</span>
+              <span style="color:var(--accent);font-size:12px;font-weight:500;" id="detailsToggleLabel">Detaylar ▾</span>
+            </button>
+            <div class="details-fields" id="detailsFields">
+              <div class="field-wrap">
+                <label class="field-label" for="inputName">Pasaj Adı</label>
+                <input type="text" class="field-input" id="inputName" placeholder="Örn: Liman Girişi" />
+              </div>
+              <div class="field-wrap">
+                <label class="field-label" for="inputTags">Etiketler (boşlukla)</label>
+                <input type="text" class="field-input" id="inputTags" placeholder="Örn: ipucu gece" />
+              </div>
+            </div>
+          </div>
+
+          <div class="format-bar" aria-label="Hızlı Twine biçimlendirme">
+            <button type="button" class="fmt-btn accent" id="btnLinkPicker">Pasaj Bağla</button>
+            <div class="fmt-sep"></div>
+            <button type="button" class="fmt-btn" data-ins="[[]]" data-cur="2">[[ ]]</button>
+            <button type="button" class="fmt-btn" data-ins="->" data-cur="2">-&gt;</button>
+            <button type="button" class="fmt-btn" data-ins="[[Metin->Hedef]]" data-cur="7">[[Metin-&gt;Hedef]]</button>
+            <button type="button" class="fmt-btn" data-ins="<<>>" data-cur="2">&lt;&lt; &gt;&gt;</button>
+            <div class="fmt-sep"></div>
+            <button type="button" class="fmt-btn" data-ins="****" data-cur="2"><strong>Kalın</strong></button>
+            <button type="button" class="fmt-btn" data-ins="////" data-cur="2"><em>İtalik</em></button>
+          </div>
+
+          <div class="writing-area">
+            <textarea class="editor-textarea" id="inputBody" placeholder="Hikaye metnini buraya yazın..."></textarea>
+          </div>
+
+          <div class="links-footer" id="linksFooter"></div>
+        </div>
+      </section>
+
+      <!-- Column 3: Right Inspector / Live Preview -->
+      <aside class="column inspector" id="colInspector">
+        <div class="inspector-head">
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" data-rtab="preview" role="tab">Önizleme</button>
+            <button class="seg-btn" data-rtab="summary" role="tab">Özet</button>
+          </div>
+          <button class="btn btn-ghost" id="btnPreviewBack" style="display:none;flex-shrink:0;">← Geri</button>
+        </div>
+        <div class="inspector-scroll" id="inspectorContent"></div>
+      </aside>
+    </main>
+
+    <!-- iOS Bottom Tab Bar -->
+    <nav class="tab-bar" aria-label="Alt menü">
+      <button class="tab-btn" data-mob="passages">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Pasajlar</span>
+      </button>
+      <button class="tab-btn active" data-mob="editor">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>Düzenle</span>
+      </button>
+      <button class="tab-btn" data-mob="preview">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Önizleme</span>
+      </button>
+      <button class="tab-btn" data-mob="summary">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Özet</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Passage Link Picker Sheet -->
+  <div class="sheet-backdrop" id="linkModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3>Pasaj Bağla</h3>
+        <button class="btn-ghost" id="btnCloseLinkModal" style="font-size:14px;font-weight:600;">Kapat</button>
+      </div>
+      <div class="sheet-list" id="linkPickerList"></div>
+    </div>
+  </div>
+
+  <!-- Export Sheet -->
+  <div class="sheet-backdrop" id="exportModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3>Dışa Aktar</h3>
+        <button class="btn-ghost" id="btnCloseExportModal" style="font-size:14px;font-weight:600;">Kapat</button>
+      </div>
+      <div class="field-wrap">
+        <label class="field-label" for="exportTitleInput">Hikaye Adı</label>
+        <input type="text" class="field-input" id="exportTitleInput" />
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" id="btnExportHtml">Twine HTML (.html) İndir</button>
+        <button class="btn" id="btnExportTwee">Twee (.twee) İndir</button>
+        <button class="btn" id="btnCopyTwee">Twee Metnini Kopyala</button>
+        <button class="btn btn-danger" id="btnClearAll">Tüm Veriyi Temizle</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "twine_apple_hig_v1";
+
+      var state = {
+        title: "Yeni Hikaye",
+        startName: "",
+        passages: [],
+        activeId: null,
+        activeTag: "",
+        search: "",
+        rightTab: "preview",
+        previewId: null,
+        previewHistory: [],
+        detailsOpen: false
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      var safeStorage = {
+        get: function () {
+          try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+        },
+        set: function (val) {
+          try { localStorage.setItem(STORAGE_KEY, val); return true; } catch (e) { return false; }
+        },
+        clear: function () {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        }
+      };
+
+      function toast(msg) {
+        var el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(el._timer);
+        el._timer = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2200);
+      }
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function parseLinks(text) {
+        var links = [];
+        var re = /\[\[([^\]]+)\]\]/g;
+        var m;
+        while ((m = re.exec(text || "")) !== null) {
+          var inner = m[1].trim();
+          var label = inner;
+          var target = inner;
+          if (inner.indexOf("->") !== -1) {
+            var p1 = inner.split("->");
+            label = p1[0].trim();
+            target = p1.slice(1).join("->").trim();
+          } else if (inner.indexOf("<-") !== -1) {
+            var p2 = inner.split("<-");
+            target = p2[0].trim();
+            label = p2.slice(1).join("<-").trim();
+          } else if (inner.indexOf("|") !== -1) {
+            var p3 = inner.split("|");
+            label = p3[0].trim();
+            target = p3.slice(1).join("|").trim();
+          }
+          links.push({ label: label, target: target });
+        }
+        return links;
+      }
+
+      function countWords(text) {
+        var trimmed = String(text || "").trim();
+        if (!trimmed) return 0;
+        return trimmed.split(/\s+/).filter(Boolean).length;
+      }
+
+      function getBrokenLinks() {
+        var names = new Set(state.passages.map(function (p) { return p.name; }));
+        var list = [];
+        state.passages.forEach(function (p) {
+          parseLinks(p.body).forEach(function (l) {
+            if (!names.has(l.target)) {
+              list.push({ fromId: p.id, from: p.name, target: l.target });
+            }
+          });
+        });
+        return list;
+      }
+
+      function getBacklinks(targetName) {
+        return state.passages.filter(function (p) {
+          return parseLinks(p.body).some(function (l) { return l.target === targetName; });
+        });
+      }
+
+      function save() {
+        var ok = safeStorage.set(JSON.stringify({
+          title: state.title,
+          startName: state.startName,
+          passages: state.passages,
+          activeId: state.activeId
+        }));
+        var dot = $("statusDot");
+        if (ok) {
+          dot.classList.remove("warn");
+        } else {
+          dot.classList.add("warn");
+        }
+      }
+
+      function load() {
+        var raw = safeStorage.get();
+        if (!raw) return;
+        try {
+          var data = JSON.parse(raw);
+          if (Array.isArray(data.passages) && data.passages.length > 0) {
+            state.title = data.title || "Hikaye";
+            state.startName = data.startName || data.passages[0].name;
+            state.passages = data.passages;
+            state.activeId = data.activeId || data.passages[0].id;
+            state.previewId = state.activeId;
+          }
+        } catch (e) {}
+      }
+
+      function renderHeader() {
+        if (document.activeElement !== $("storyTitleInput")) {
+          $("storyTitleInput").value = state.title || "Yeni Hikaye";
+        }
+        var broken = getBrokenLinks().length;
+        var status = "Kaydedildi · " + state.passages.length + " pasaj";
+        if (broken > 0) status += " · " + broken + " kırık";
+        $("statusText").textContent = status;
+        $("sidebarCount").textContent = String(state.passages.length);
+      }
+
+      function renderTags() {
+        var tags = new Set();
+        state.passages.forEach(function (p) {
+          (p.tags || "").split(/\s+/).filter(Boolean).forEach(function (t) { tags.add(t); });
+        });
+        var row = $("tagRow");
+        row.innerHTML = "";
+        if (tags.size === 0) return;
+
+        var allBtn = document.createElement("button");
+        allBtn.className = "tag-pill" + (state.activeTag === "" ? " active" : "");
+        allBtn.textContent = "Tümü";
+        allBtn.onclick = function () {
+          state.activeTag = "";
+          renderTags();
+          renderPassages();
+        };
+        row.appendChild(allBtn);
+
+        tags.forEach(function (t) {
+          var b = document.createElement("button");
+          b.className = "tag-pill" + (state.activeTag === t ? " active" : "");
+          b.textContent = t;
+          b.onclick = function () {
+            state.activeTag = state.activeTag === t ? "" : t;
+            renderTags();
+            renderPassages();
+          };
+          row.appendChild(b);
+        });
+      }
+
+      function renderPassages() {
+        var list = $("passageList");
+        list.innerHTML = "";
+        var q = state.search.toLowerCase();
+        var filtered = state.passages.filter(function (p) {
+          var mSearch = !q || p.name.toLowerCase().indexOf(q) !== -1 || (p.body || "").toLowerCase().indexOf(q) !== -1;
+          var mTag = !state.activeTag || (p.tags || "").split(/\s+/).indexOf(state.activeTag) !== -1;
+          return mSearch && mTag;
+        });
+
+        if (filtered.length === 0) {
+          list.innerHTML = '<div style="text-align:center;color:var(--text-tertiary);font-size:13px;padding:24px 8px;">Pasaj bulunamadı.</div>';
+          return;
+        }
+
+        filtered.forEach(function (p) {
+          var btn = document.createElement("button");
+          btn.className = "passage-row" + (p.id === state.activeId ? " active" : "");
+          var isStart = p.name === state.startName;
+          var snippet = (p.body || "").replace(/\s+/g, " ").trim() || "Boş pasaj";
+          btn.innerHTML =
+            '<div class="passage-row-top">' +
+              '<span class="passage-row-title">' + esc(p.name) + '</span>' +
+              (isStart ? '<span class="start-dot" title="Başlangıç Pasajı"></span>' : '') +
+            '</div>' +
+            '<span class="passage-row-snippet">' + esc(snippet) + '</span>';
+          btn.onclick = function () {
+            state.activeId = p.id;
+            state.previewId = p.id;
+            state.previewHistory = [];
+            renderAll();
+            setMobileTab("editor");
+          };
+          list.appendChild(btn);
+        });
+      }
+
+      function renderEditor() {
+        if (state.passages.length === 0) {
+          $("emptyState").classList.remove("hidden");
+          $("editorView").classList.add("hidden");
+          return;
+        }
+        $("emptyState").classList.add("hidden");
+        $("editorView").classList.remove("hidden");
+
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) {
+          p = state.passages[0];
+          state.activeId = p.id;
+        }
+
+        $("detailsPreviewName").textContent = p.name || "İsimsiz Pasaj";
+        $("detailsFields").classList.toggle("open", state.detailsOpen);
+        $("detailsToggleLabel").textContent = state.detailsOpen ? "Gizle ▴" : "Detaylar ▾";
+
+        if (document.activeElement !== $("inputName")) $("inputName").value = p.name;
+        if (document.activeElement !== $("inputTags")) $("inputTags").value = p.tags || "";
+        if (document.activeElement !== $("inputBody")) $("inputBody").value = p.body || "";
+
+        $("wordCount").textContent = countWords(p.body) + " kelime";
+
+        var footer = $("linksFooter");
+        footer.innerHTML = "";
+        var names = new Set(state.passages.map(function (x) { return x.name; }));
+        var outLinks = parseLinks(p.body);
+        var backLinks = getBacklinks(p.name);
+
+        outLinks.forEach(function (l) {
+          var ok = names.has(l.target);
+          var c = document.createElement("button");
+          c.className = "link-chip" + (ok ? "" : " broken");
+          c.textContent = (ok ? "→ " : "+ Oluştur: ") + l.target;
+          c.onclick = function () {
+            if (ok) {
+              var target = state.passages.find(function (x) { return x.name === l.target; });
+              if (target) {
+                state.activeId = target.id;
+                state.previewId = target.id;
+                renderAll();
+              }
+            } else {
+              createPassage(l.target);
+            }
+          };
+          footer.appendChild(c);
+        });
+
+        backLinks.forEach(function (bp) {
+          var c = document.createElement("button");
+          c.className = "link-chip back";
+          c.textContent = "← " + bp.name;
+          c.onclick = function () {
+            state.activeId = bp.id;
+            state.previewId = bp.id;
+            renderAll();
+          };
+          footer.appendChild(c);
+        });
+
+        if (outLinks.length === 0 && backLinks.length === 0) {
+          footer.innerHTML = '<span style="font-size:11.5px;color:var(--text-tertiary);">Bu pasajda bağlantı yok.</span>';
+        }
+      }
+
+      function renderInspector() {
+        var container = $("inspectorContent");
+        var backBtn = $("btnPreviewBack");
+        document.querySelectorAll(".seg-btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.rtab === state.rightTab);
+        });
+
+        if (state.rightTab === "preview") {
+          backBtn.style.display = state.previewHistory.length > 0 ? "inline-flex" : "none";
+          var p = state.passages.find(function (x) { return x.id === state.previewId; }) ||
+                  state.passages.find(function (x) { return x.id === state.activeId; });
+          if (!p) {
+            container.innerHTML = '<div style="text-align:center;color:var(--text-tertiary);font-size:13px;padding:36px 0;">Önizlenecek pasaj yok.</div>';
+            return;
+          }
+          var names = new Set(state.passages.map(function (x) { return x.name; }));
+          var html = esc(p.body || "").replace(/\n/g, "<br>");
+          html = html.replace(/\[\[([^\]]+)\]\]/g, function (_, inner) {
+            var raw = inner.replace(/&gt;/g, ">").replace(/&lt;/g, "<").trim();
+            var label = raw;
+            var target = raw;
+            if (raw.indexOf("->") !== -1) {
+              var s1 = raw.split("->"); label = s1[0].trim(); target = s1.slice(1).join("->").trim();
+            } else if (raw.indexOf("<-") !== -1) {
+              var s2 = raw.split("<-"); target = s2[0].trim(); label = s2.slice(1).join("<-").trim();
+            } else if (raw.indexOf("|") !== -1) {
+              var s3 = raw.split("|"); label = s3[0].trim(); target = s3.slice(1).join("|").trim();
+            }
+            var ok = names.has(target);
+            return '<span class="reader-link' + (ok ? '' : ' broken') + '" data-target="' + esc(target) + '">' + esc(label) + '</span>';
+          });
+
+          container.innerHTML =
+            '<div class="reader-title">' + esc(p.name) + '</div>' +
+            '<div class="reader-card">' + (html || '<span style="color:var(--text-tertiary);">Bu pasaj boş.</span>') + '</div>';
+
+          container.querySelectorAll(".reader-link").forEach(function (el) {
+            el.onclick = function () {
+              var tName = el.dataset.target;
+              var target = state.passages.find(function (x) { return x.name === tName; });
+              if (target) {
+                state.previewHistory.push(p.id);
+                state.previewId = target.id;
+                renderInspector();
+              } else {
+                toast('"' + tName + '" bulunamadı');
+              }
+            };
+          });
+        } else {
+          backBtn.style.display = "none";
+          var totalWords = state.passages.reduce(function (acc, item) { return acc + countWords(item.body); }, 0);
+          var totalLinks = state.passages.reduce(function (acc, item) { return acc + parseLinks(item.body).length; }, 0);
+          var broken = getBrokenLinks();
+          var orphans = state.passages.filter(function (item) {
+            return item.name !== state.startName && getBacklinks(item.name).length === 0;
+          });
+
+          container.innerHTML =
+            '<div class="stat-grid">' +
+              '<div class="stat-card"><div class="stat-value">' + state.passages.length + '</div><div class="stat-label">Pasaj</div></div>' +
+              '<div class="stat-card"><div class="stat-value">' + totalWords + '</div><div class="stat-label">Kelime</div></div>' +
+              '<div class="stat-card"><div class="stat-value">' + totalLinks + '</div><div class="stat-label">Bağlantı</div></div>' +
+            '</div>' +
+            '<div class="grouped-section"><div class="grouped-header">Kırık Linkler (' + broken.length + ')</div><div id="sumBroken"></div></div>' +
+            '<div class="grouped-section"><div class="grouped-header">Yetim Pasajlar (' + orphans.length + ')</div><div id="sumOrphan"></div></div>';
+
+          var bWrap = $("sumBroken");
+          if (broken.length === 0) {
+            bWrap.innerHTML = '<div class="grouped-empty" style="color:var(--green);">Kırık bağlantı yok.</div>';
+          } else {
+            broken.forEach(function (b) {
+              var r = document.createElement("button");
+              r.className = "grouped-row";
+              r.innerHTML = '<span style="color:var(--red);">' + esc(b.from) + ' → <strong>' + esc(b.target) + '</strong></span><span style="color:var(--accent);font-size:12px;">Aç</span>';
+              r.onclick = function () {
+                state.activeId = b.fromId;
+                renderAll();
+                setMobileTab("editor");
+              };
+              bWrap.appendChild(r);
+            });
+          }
+
+          var oWrap = $("sumOrphan");
+          if (orphans.length === 0) {
+            oWrap.innerHTML = '<div class="grouped-empty">Tüm pasajlara ulaşılabiliyor.</div>';
+          } else {
+            orphans.forEach(function (o) {
+              var r = document.createElement("button");
+              r.className = "grouped-row";
+              r.innerHTML = '<span style="color:var(--yellow);">' + esc(o.name) + '</span><span style="color:var(--accent);font-size:12px;">Düzenle</span>';
+              r.onclick = function () {
+                state.activeId = o.id;
+                renderAll();
+                setMobileTab("editor");
+              };
+              oWrap.appendChild(r);
+            });
+          }
+        }
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderTags();
+        renderPassages();
+        renderEditor();
+        renderInspector();
+      }
+
+      function setMobileTab(tab) {
+        document.querySelectorAll(".tab-btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.mob === tab);
+        });
+        $("colPassages").classList.toggle("mobile-active", tab === "passages");
+        $("colEditor").classList.toggle("mobile-active", tab === "editor");
+        $("colInspector").classList.toggle("mobile-active", tab === "preview" || tab === "summary");
+        if (tab === "preview" || tab === "summary") {
+          state.rightTab = tab;
+          renderInspector();
+        }
+      }
+
+      function insertAtCursor(text, offset) {
+        var ta = $("inputBody");
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) return;
+        var s = typeof ta.selectionStart === "number" ? ta.selectionStart : ta.value.length;
+        var e = typeof ta.selectionEnd === "number" ? ta.selectionEnd : ta.value.length;
+        ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+        var pos = s + (typeof offset === "number" ? offset : text.length);
+        ta.focus();
+        ta.setSelectionRange(pos, pos);
+        p.body = ta.value;
+        save();
+        renderHeader();
+        renderEditor();
+        renderInspector();
+      }
+
+      function createPassage(customName) {
+        var name = customName || ("Yeni Pasaj " + (state.passages.length + 1));
+        var id = "p_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        state.passages.push({ id: id, name: name, tags: "", body: "" });
+        if (!state.startName) state.startName = name;
+        state.activeId = id;
+        state.previewId = id;
+        save();
+        renderAll();
+        setMobileTab("editor");
+        toast('"' + name + '" eklendi');
+      }
+
+      function parseTwee(text) {
+        var blocks = text.split(/^::\s*/m).slice(1);
+        var passages = [];
+        var title = "Twee Hikaye";
+        blocks.forEach(function (blk, idx) {
+          var nl = blk.indexOf("\n");
+          var header = (nl === -1 ? blk : blk.slice(0, nl)).trim();
+          var body = (nl === -1 ? "" : blk.slice(nl + 1)).trim();
+          var tagM = header.match(/\[([^\]]+)\]/);
+          var tags = tagM ? tagM[1].trim() : "";
+          var name = header.replace(/\[[^\]]+\]/, "").replace(/\{[^}]+\}/, "").trim();
+          if (name === "StoryTitle") {
+            title = body || title;
+            return;
+          }
+          passages.push({
+            id: "p_" + Date.now() + "_" + idx,
+            name: name || ("Pasaj " + (idx + 1)),
+            tags: tags,
+            body: body
+          });
+        });
+        return { title: title, passages: passages };
+      }
+
+      function parseTwineHtml(html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var story = doc.querySelector("tw-storydata");
+        if (!story) return null;
+        var title = story.getAttribute("name") || "Twine Hikaye";
+        var startNode = story.getAttribute("startnode");
+        var passages = [];
+        var startName = "";
+        story.querySelectorAll("tw-passagedata").forEach(function (node, idx) {
+          var pid = node.getAttribute("pid");
+          var name = node.getAttribute("name") || ("Pasaj " + (idx + 1));
+          var tags = node.getAttribute("tags") || "";
+          var body = node.textContent || "";
+          if (pid === startNode) startName = name;
+          passages.push({ id: "p_" + Date.now() + "_" + idx, name: name, tags: tags, body: body });
+        });
+        return { title: title, startName: startName, passages: passages };
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          var content = e.target.result;
+          var lower = file.name.toLowerCase();
+          var parsed = null;
+          if (lower.endsWith(".html") || lower.endsWith(".htm") || content.indexOf("<tw-storydata") !== -1) {
+            parsed = parseTwineHtml(content);
+          } else {
+            parsed = parseTwee(content);
+          }
+          if (!parsed || parsed.passages.length === 0) {
+            toast("Geçerli pasaj bulunamadı");
+            return;
+          }
+          state.title = parsed.title;
+          state.passages = parsed.passages;
+          state.startName = parsed.startName || parsed.passages[0].name;
+          state.activeId = parsed.passages[0].id;
+          state.previewId = state.activeId;
+          state.previewHistory = [];
+          save();
+          renderAll();
+          setMobileTab("editor");
+          toast(parsed.passages.length + " pasaj yüklendi");
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      function buildTwee() {
+        var lines = [":: StoryTitle\n" + (state.title || "Hikaye") + "\n"];
+        state.passages.forEach(function (p) {
+          var tp = p.tags ? (" [" + p.tags + "]") : "";
+          lines.push(":: " + p.name + tp + "\n" + (p.body || "") + "\n");
+        });
+        return lines.join("\n");
+      }
+
+      function buildHtml() {
+        var startIdx = Math.max(1, state.passages.findIndex(function (p) { return p.name === state.startName; }) + 1);
+        var tags = state.passages.map(function (p, i) {
+          var pid = i + 1;
+          var x = 100 + (i % 5) * 160;
+          var y = 100 + Math.floor(i / 5) * 140;
+          return '<tw-passagedata pid="' + pid + '" name="' + esc(p.name) + '" tags="' + esc(p.tags || "") + '" position="' + x + ',' + y + '" size="100,100">' + esc(p.body || "") + '</tw-passagedata>';
+        }).join("\n");
+        return '<!DOCTYPE html>\n<html lang="tr">\n<head><meta charset="utf-8"><title>' + esc(state.title) + '</title></head>\n<body>\n<tw-storydata name="' + esc(state.title) + '" startnode="' + startIdx + '" creator="TwinePasajDuzenleyici" format="Harlowe" format-version="3.3.9">\n' + tags + '\n</tw-storydata>\n</body>\n</html>';
+      }
+
+      async function downloadOrShare(filename, content, mime) {
+        try {
+          var file = new File([content], filename, { type: mime });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: filename });
+            return;
+          }
+        } catch (e) {}
+        var blob = new Blob([content], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        toast("Dosya indirildi");
+      }
+
+      function loadDemo() {
+        state.title = "Kara-kol";
+        state.passages = [
+          {
+            id: "d1",
+            name: "Liman Girişi",
+            tags: "başlangıç dış-mekan",
+            body: "1954 yılının sisli bir gecesi. Liman karakolunun sarı lambası ıslak taşlara vuruyor.\n\n[[Karakola gir->Karakol İçerisi]]\n[[İskeleye yürüyüp çevreyi incele->İskele]]"
+          },
+          {
+            id: "d2",
+            name: "Karakol İçerisi",
+            tags: "iç-mekan ipucu",
+            body: "İçerisi tütün ve ıslak palto kokuyor. Masanın üzerinde yarım bırakılmış bir çay bardağı ve mühürlü bir zarf var.\n\n[[Zarfı aç->Zarfın Sırrı]]\n[[Dışarı çık->Liman Girişi]]"
+          },
+          {
+            id: "d3",
+            name: "İskele",
+            tags: "dış-mekan",
+            body: "Dalgalar ahşap kazıklara vuruyor. Uzaktan bir düdük sesi duyuluyor.\n\n[[Karakola dön->Karakol İçerisi]]"
+          },
+          {
+            id: "d4",
+            name: "Zarfın Sırrı",
+            tags: "ipucu final",
+            body: "Mührü kırdığında tek bir cümle çıkıyor: \"Gece yarısı 4 numaralı depoda buluşalım.\"\n\n[[Başa dön->Liman Girişi]]"
+          }
+        ];
+        state.startName = "Liman Girişi";
+        state.activeId = "d1";
+        state.previewId = "d1";
+        state.previewHistory = [];
+        save();
+        renderAll();
+        setMobileTab("editor");
+        toast("Kara-kol yüklendi");
+      }
+
+      // Bindings
+      $("storyTitleInput").oninput = function (e) {
+        state.title = e.target.value;
+        save();
+        renderHeader();
+      };
+
+      $("btnOpenFile").onclick = function () { $("fileInput").click(); };
+      $("btnPickFile").onclick = function () { $("fileInput").click(); };
+      $("fileInput").onchange = function (e) { handleFile(e.target.files[0]); e.target.value = ""; };
+      $("btnLoadDemo").onclick = loadDemo;
+      $("btnNewPassage").onclick = function () { createPassage(); };
+      $("searchInput").oninput = function (e) { state.search = e.target.value; renderPassages(); };
+
+      $("btnToggleDetails").onclick = function () {
+        state.detailsOpen = !state.detailsOpen;
+        renderEditor();
+      };
+
+      $("inputName").oninput = function (e) {
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) return;
+        var old = p.name;
+        p.name = e.target.value;
+        if (state.startName === old) state.startName = p.name;
+        $("detailsPreviewName").textContent = p.name || "İsimsiz Pasaj";
+        save();
+        renderHeader();
+        renderPassages();
+      };
+
+      $("inputTags").oninput = function (e) {
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) return;
+        p.tags = e.target.value;
+        save();
+        renderTags();
+      };
+
+      $("inputBody").oninput = function (e) {
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) return;
+        p.body = e.target.value;
+        save();
+        renderHeader();
+        renderEditor();
+        renderInspector();
+      };
+
+      document.querySelectorAll(".fmt-btn[data-ins]").forEach(function (btn) {
+        btn.onclick = function () {
+          insertAtCursor(btn.dataset.ins, parseInt(btn.dataset.cur, 10));
+        };
+      });
+
+      $("btnLinkPicker").onclick = function () {
+        var list = $("linkPickerList");
+        list.innerHTML = "";
+        state.passages.forEach(function (p) {
+          var b = document.createElement("button");
+          b.innerHTML = '<span>' + esc(p.name) + '</span><span style="color:var(--accent);font-size:12px;font-weight:600;">Ekle</span>';
+          b.onclick = function () {
+            $("linkModal").classList.remove("open");
+            insertAtCursor("[[" + p.name + "]]", p.name.length + 4);
+          };
+          list.appendChild(b);
+        });
+        $("linkModal").classList.add("open");
+      };
+      $("btnCloseLinkModal").onclick = function () { $("linkModal").classList.remove("open"); };
+
+      $("btnSetStart").onclick = function () {
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) return;
+        state.startName = p.name;
+        save();
+        renderPassages();
+        toast("Başlangıç: " + p.name);
+      };
+
+      $("btnDuplicate").onclick = function () {
+        var p = state.passages.find(function (x) { return x.id === state.activeId; });
+        if (!p) return;
+        var copy = { id: "p_" + Date.now(), name: p.name + " (Kopya)", tags: p.tags, body: p.body };
+        state.passages.push(copy);
+        state.activeId = copy.id;
+        save();
+        renderAll();
+        toast("Pasaj çoğaltıldı");
+      };
+
+      $("btnDelete").onclick = function () {
+        if (state.passages.length === 0) return;
+        state.passages = state.passages.filter(function (x) { return x.id !== state.activeId; });
+        state.activeId = state.passages[0] ? state.passages[0].id : null;
+        state.previewId = state.activeId;
+        if (!state.passages.some(function (x) { return x.name === state.startName; })) {
+          state.startName = state.passages[0] ? state.passages[0].name : "";
+        }
+        save();
+        renderAll();
+        toast("Pasaj silindi");
+      };
+
+      $("btnPreviewBack").onclick = function () {
+        if (state.previewHistory.length === 0) return;
+        state.previewId = state.previewHistory.pop();
+        renderInspector();
+      };
+
+      document.querySelectorAll(".seg-btn").forEach(function (b) {
+        b.onclick = function () {
+          state.rightTab = b.dataset.rtab;
+          renderInspector();
+        };
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(function (b) {
+        b.onclick = function () { setMobileTab(b.dataset.mob); };
+      });
+
+      $("btnExportSheet").onclick = function () {
+        $("exportTitleInput").value = state.title;
+        $("exportModal").classList.add("open");
+      };
+      $("btnCloseExportModal").onclick = function () { $("exportModal").classList.remove("open"); };
+      $("exportTitleInput").oninput = function (e) {
+        state.title = e.target.value;
+        save();
+        renderHeader();
+      };
+      $("btnExportHtml").onclick = function () {
+        var slug = (state.title || "hikaye").toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, "-");
+        downloadOrShare(slug + ".html", buildHtml(), "text/html;charset=utf-8");
+      };
+      $("btnExportTwee").onclick = function () {
+        var slug = (state.title || "hikaye").toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, "-");
+        downloadOrShare(slug + ".twee", buildTwee(), "text/plain;charset=utf-8");
+      };
+      $("btnCopyTwee").onclick = async function () {
+        var txt = buildTwee();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(txt);
+            toast("Panoya kopyalandı");
+            return;
+          }
+        } catch (e) {}
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = txt;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          toast("Panoya kopyalandı");
+        } catch (e) {
+          toast("Kopyalanamadı");
+        }
+      };
+      $("btnClearAll").onclick = function () {
+        safeStorage.clear();
+        state.title = "Yeni Hikaye";
+        state.startName = "";
+        state.passages = [];
+        state.activeId = null;
+        state.previewId = null;
+        state.previewHistory = [];
+        $("exportModal").classList.remove("open");
+        renderAll();
+        toast("Veriler temizlendi");
+      };
+
+      // Drag & Drop
+      var dz = $("dropzone");
+      dz.ondragover = function (e) { e.preventDefault(); dz.classList.add("dragover"); };
+      dz.ondragleave = function () { dz.classList.remove("dragover"); };
+      dz.ondrop = function (e) {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        handleFile(e.dataTransfer.files[0]);
+      };
+
+      load();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
